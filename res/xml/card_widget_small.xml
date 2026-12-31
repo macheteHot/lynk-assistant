@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 小卡（约 2×1）：245×110dp，固定尺寸，不可缩放。 -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/card_widget_desc"
+    android:initialLayout="@layout/card_widget_placeholder"
+    android:minWidth="245dp"
+    android:minHeight="110dp"
+    android:previewImage="@drawable/preview_small"
+    android:resizeMode="none"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

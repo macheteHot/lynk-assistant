@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  开机 / 卡片刚添加时的占位帧：桌面先画这一张，等 onUpdate 送达后再换成
+  真正的图标布局。放一个不透明底色，避免开机瞬间出现「壁纸透出来的空洞」。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/card_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/card_placeholder_bg">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:text="@string/card_placeholder"
+        android:textColor="#FF5A6472"
+        android:textSize="18sp" />
+</FrameLayout>

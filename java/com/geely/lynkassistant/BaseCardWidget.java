@@ -11,14 +11,16 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
+import android.os.Bundle;
 import android.view.View;
 import android.widget.RemoteViews;
 
 /**
  * 桌面卡片基类：只画「该槽位选中的应用」的图标，点击直接拉起它。
  *
- * <p>每个槽位由 {@link CardWidget1}…{@link CardWidget6} 中的一个子类实现，
- * 各自在桌面的「添加卡片」里占一项，因此可以放多个不同应用的卡片。
+ * <p>每个槽位有 大/小 两个 provider（{@link CardWidget1}…、{@link CardWidgetSmall1}…），
+ * 各自在桌面的「添加卡片」里占一项。同一槽位两个尺寸共用目标应用；
+ * 槽位 {@link CardStore#FIXED_SLOT} 固定为 lynkPlay（图标打包在 APK 里，开机不闪）。
  *
  * <p>能被桌面收录的原因：车机桌面 {@code BaseWidgetVm.isNeedWidget()} 有一条兜底
  * 分支——主屏组件（displayType==0）只要包名以 {@code com.geely} 开头即通过；
@@ -35,38 +37,63 @@ abstract class BaseCardWidget extends AppWidgetProvider {
     @Override
     public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
         for (int id : ids) {
-            mgr.updateAppWidget(id, build(ctx, slot()));
+            mgr.updateAppWidget(id, build(ctx, slot(), fixedLayout()));
         }
+    }
+
+    /** 固定槽位的卡面：大卡用横向 banner，小卡覆盖为方形图标。 */
+    int fixedLayout() {
+        return R.layout.card_fixed;
+    }
+
+    /** 尺寸固定，桌面不会再 resize；保留回调只为兼容旧绑定。 */
+    @Override
+    public void onAppWidgetOptionsChanged(Context ctx, AppWidgetManager mgr, int id, Bundle newOptions) {
+        mgr.updateAppWidget(id, build(ctx, slot(), fixedLayout()));
     }
 
     /** 选好应用后刷新所有已摆放的卡片。 */
     static void refreshAll(Context ctx) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
         for (int slot = 1; slot <= CardStore.SLOTS; slot++) {
-            Class<?> cls = providerClass(slot);
-            if (cls == null) {
-                continue;
-            }
-            int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, cls));
-            for (int id : ids) {
-                mgr.updateAppWidget(id, build(ctx, slot));
+            Class<?>[] classes = providerClasses(slot);
+            for (int i = 0; i < classes.length; i++) {
+                Class<?> cls = classes[i];
+                int layout = fixedLayoutFor(i);
+                int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, cls));
+                for (int id : ids) {
+                    mgr.updateAppWidget(id, build(ctx, slot, layout));
+                }
             }
         }
     }
 
-    private static Class<?> providerClass(int slot) {
+    /** providerClasses() 的顺序：0=大 1=小。 */
+    private static int fixedLayoutFor(int sizeIndex) {
+        return sizeIndex == 1 ? R.layout.card_fixed_small : R.layout.card_fixed;
+    }
+
+    /** 同一槽位有「大」「小」两个 provider，内容共享。 */
+    static Class<?>[] providerClasses(int slot) {
         switch (slot) {
-            case 1: return CardWidget1.class;
-            case 2: return CardWidget2.class;
-            case 3: return CardWidget3.class;
-            case 4: return CardWidget4.class;
-            case 5: return CardWidget5.class;
-            case 6: return CardWidget6.class;
-            default: return null;
+            case 1: return new Class<?>[]{CardWidget1.class, CardWidgetSmall1.class};
+            case 2: return new Class<?>[]{CardWidget2.class, CardWidgetSmall2.class};
+            case 3: return new Class<?>[]{CardWidget3.class, CardWidgetSmall3.class};
+            case 4: return new Class<?>[]{CardWidget4.class, CardWidgetSmall4.class};
+            case 5: return new Class<?>[]{CardWidget5.class, CardWidgetSmall5.class};
+            case 6: return new Class<?>[]{CardWidget6.class, CardWidgetSmall6.class};
+            default: return new Class<?>[0];
         }
     }
 
     static RemoteViews build(Context ctx, int slot) {
+        return build(ctx, slot, fixedLayoutFor(0));
+    }
+
+    static RemoteViews build(Context ctx, int slot, int fixedLayout) {
+        if (CardStore.isFixed(slot)) {
+            return buildFixed(ctx, fixedLayout);
+        }
         int mode = CardStore.fillMode(ctx);
         int layout = R.layout.card_widget_crop;
         if (mode == CardStore.FILL_STRETCH) {
@@ -97,6 +124,20 @@ abstract class BaseCardWidget extends AppWidgetProvider {
         }
 
         Intent launch = pm.getLaunchIntentForPackage(pkg);
+        if (launch != null) {
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            rv.setOnClickPendingIntent(R.id.card_root, activity(ctx, launch, 100));
+        }
+        return rv;
+    }
+
+    /**
+     * 写死槽位：图标是 APK 里的静态 drawable（也用作 initialLayout），
+     * 不生成 Bitmap、不读 SharedPreferences，开机不会闪。
+     */
+    private static RemoteViews buildFixed(Context ctx, int layout) {
+        RemoteViews rv = new RemoteViews(ctx.getPackageName(), layout);
+        Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(CardStore.FIXED_PKG);
         if (launch != null) {
             launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             rv.setOnClickPendingIntent(R.id.card_root, activity(ctx, launch, 100));

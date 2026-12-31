@@ -12,8 +12,8 @@
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.geely.lynkassistant"
-    android:versionCode="3"
-    android:versionName="1.2">
+    android:versionCode="7"
+    android:versionName="1.3">
 
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="31" />
 
@@ -37,6 +37,8 @@
     -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- 开机后补画桌面卡片（卡片图标不持久化，见 BootReceiver） -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
@@ -102,42 +104,85 @@
             android:exported="false"
             android:grantUriPermissions="true" />
 
-        <!-- 桌面卡片：6 个槽位，各显示一个应用的图标，点击拉起 -->
-        <receiver android:name=".CardWidget1" android:exported="true" android:label="@string/card1">
+        <!-- 桌面卡片：6 个槽位 × 大/小 两种固定尺寸；槽位 1 固定为 lynkPlay -->
+        <receiver android:name=".CardWidget1" android:exported="true" android:label="@string/card_large_1">  <!-- 固定 lynkPlay，静态图标 -->
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/card_widget_info" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/card_widget_large_fixed" />
         </receiver>
-        <receiver android:name=".CardWidget2" android:exported="true" android:label="@string/card2">
+        <receiver android:name=".CardWidget2" android:exported="true" android:label="@string/card_large_2">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/card_widget_info" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/card_widget_large" />
         </receiver>
-        <receiver android:name=".CardWidget3" android:exported="true" android:label="@string/card3">
+        <receiver android:name=".CardWidget3" android:exported="true" android:label="@string/card_large_3">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/card_widget_info" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/card_widget_large" />
         </receiver>
-        <receiver android:name=".CardWidget4" android:exported="true" android:label="@string/card4">
+        <receiver android:name=".CardWidget4" android:exported="true" android:label="@string/card_large_4">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/card_widget_info" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/card_widget_large" />
         </receiver>
-        <receiver android:name=".CardWidget5" android:exported="true" android:label="@string/card5">
+        <receiver android:name=".CardWidget5" android:exported="true" android:label="@string/card_large_5">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/card_widget_info" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/card_widget_large" />
         </receiver>
-        <receiver android:name=".CardWidget6" android:exported="true" android:label="@string/card6">
+        <receiver android:name=".CardWidget6" android:exported="true" android:label="@string/card_large_6">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/card_widget_info" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/card_widget_large" />
+        </receiver>
+
+        <receiver android:name=".CardWidgetSmall1" android:exported="true" android:label="@string/card_small_1">  <!-- 固定 lynkPlay，静态图标 -->
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/card_widget_small_fixed" />
+        </receiver>
+        <receiver android:name=".CardWidgetSmall2" android:exported="true" android:label="@string/card_small_2">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/card_widget_small" />
+        </receiver>
+        <receiver android:name=".CardWidgetSmall3" android:exported="true" android:label="@string/card_small_3">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/card_widget_small" />
+        </receiver>
+        <receiver android:name=".CardWidgetSmall4" android:exported="true" android:label="@string/card_small_4">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/card_widget_small" />
+        </receiver>
+        <receiver android:name=".CardWidgetSmall5" android:exported="true" android:label="@string/card_small_5">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/card_widget_small" />
+        </receiver>
+        <receiver android:name=".CardWidgetSmall6" android:exported="true" android:label="@string/card_small_6">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/card_widget_small" />
+        </receiver>
+
+        <receiver android:name=".BootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
         </receiver>
     </application>
 </manifest>

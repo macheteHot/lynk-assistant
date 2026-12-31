@@ -92,6 +92,13 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        // 卡片内容不持久化：开机广播被车机拦掉时，打开一次本应用也能把图标补回去
+        try {
+            BaseCardWidget.refreshAll(this);
+        } catch (Throwable ignored) {
+            // 桌面/组件服务异常不应影响主界面
+        }
+
         Ui.Screen sc = Ui.createHome(this, "领克助手 · 车机助手", 1f, 1.25f);
         setContentView(sc.root);
 
@@ -147,7 +154,7 @@ public class MainActivity extends Activity {
                 startActivity(new Intent(MainActivity.this, AppManagerActivity.class));
             }
         });
-        menu(left, "⑧ 添加桌面组件（选一个 app 做成卡片）", new View.OnClickListener() {
+        menu(left, "⑧ 添加桌面组件（大/小，槽位1固定 lynkPlay）", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 startActivity(new Intent(MainActivity.this, WidgetCardActivity.class));

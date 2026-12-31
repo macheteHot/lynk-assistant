@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 固定的 lynkPlay 卡片 · 大（4×1） -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/card_fixed_desc"
+    android:initialLayout="@layout/card_fixed"
+    android:minWidth="500dp"
+    android:minHeight="110dp"
+    android:previewImage="@drawable/preview_fixed_large"
+    android:resizeMode="none"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

@@ -23,7 +23,7 @@
 | ⑤ 打开系统设置 | 快捷入口 |
 | ⑥ 安装 APK | 扫描本机/U 盘 APK 列表，或从文件选择器挑；交给系统安装器完成（用户确认） |
 | ⑦ 应用管理 | 卸载、应用详情、启用/禁用尝试、从桌面记录移除、复制 adb 命令 |
-| ⑧ 添加桌面组件 | 给 6 个卡片槽位各选一个应用，桌面「添加卡片」里生成「领克助手 · 卡片N」，卡片只显示该应用图标、点击直接打开 |
+| ⑧ 添加桌面组件 | 6 个槽位各选一个应用，桌面「添加卡片」里有「卡片N（大）」和「卡片N（小）」，卡片只显示该应用图标、点击直接打开。**槽位 1 固定为 lynkPlay**（大卡是横向 LYNK&CO banner，小卡是方形图标，图标打包在 APK 里，开机不闪） |
 
 **写入后需要重启车机生效**，应用会弹窗提示。车机可以用硬件按键强制重启
 （不同车型组合不同，常见为长按电源键或音量键组合）。
@@ -165,20 +165,67 @@ java/com/geely/lynkassistant/
     ApkInstallActivity.java  APK 扫描 / 选择 / 安装
     ApkFileProvider.java     最小 ContentProvider（把 APK 交给系统安装器）
     AppManagerActivity.java  卸载 / 禁用尝试 / 应用详情 / 桌面记录移除
-    WidgetCardActivity.java  添加桌面组件（6 个槽位选应用）
-    CardStore.java           槽位 → 目标应用
-    BaseCardWidget.java      桌面卡片基类（画图标 + 点击拉起）
-    CardWidget1..6.java      6 个卡片 provider，各占桌面「添加卡片」一项
+    WidgetCardActivity.java  添加桌面组件（6 个槽位选应用，槽位 1 固定）
+    CardStore.java           槽位 → 目标应用（槽位 1 恒为 com.shihab.diplay）
+    BaseCardWidget.java      桌面卡片基类（画图标 + 点击拉起 + 重绘）
+    CardWidget1..6.java      大卡 provider（500×110dp），各占「添加卡片」一项
+    CardWidgetSmall1..6.java 小卡 provider（245×110dp），与大卡共用槽位内容
+    BootReceiver.java        开机后补画卡片（非固定槽位的图标不持久化）
+    res/drawable-nodpi/card_lynkplay.png       固定卡的横向 banner（DiPlay 的 ic_carplay_launcher.png）
+    res/drawable-nodpi/card_lynkplay_small.png 固定卡的方形图标（DiPlay 的 ic_carplay.png）
+    res/layout/card_fixed*.xml                 固定卡的卡面（initialLayout = 最终画面）
     Ui.java                  深色 UI 组件（分栏 / 返回键 / 卡片）
 ```
 
 ## 桌面卡片（⑧）
 
-给 6 个槽位各选一个应用，桌面长按 → **添加卡片** 里就会出现
-「领克助手 · 卡片 1..6」，摆上桌面后卡片只显示该应用的图标，点一下直接打开。
-图标是运行时从 `PackageManager` 取的（`getApplicationIcon`），转成 Bitmap 后
-用 `RemoteViews.setImageViewBitmap` 交给桌面渲染（控制在 256px 以内，避免
-RemoteViews 的 1MB binder 限制）。
+给 6 个槽位各选一个应用，桌面长按 → **添加卡片** 里会出现 12 项：
+
+| 名称 | 声明尺寸 | provider | 实测渲染 |
+| --- | --- | --- | --- |
+| 卡片1（大）…卡片6（大） | 500×110dp | `CardWidget1..6` | 504×240 px |
+| 卡片1（小）…卡片6（小） | 245×110dp | `CardWidgetSmall1..6` | 240×240 px（方） |
+
+同一槽位的大卡和小卡**共用目标应用**（都读 `CardStore` 的同一份记录），可以同时摆，
+也可以只摆其中一个。`resizeMode="none"`，尺寸在添加时就固定。
+
+### 这张车机桌面的真实尺寸规则
+
+用 `uiautomator dump` 量过：底部是固定高度的横向 `RecyclerView`，每个 item 内容
+恒为 **240px 高**，`minHeight` 被忽略，只有 `minWidth` 生效（160dpi 下 dp≈px）：
+
+- 500dp → 504×240（横向长卡）
+- 245dp → 240×240（方形卡）
+- `minHeight=240dp`（曾经做的 4×2“大卡”）实测仍然是 240px 高，和 4×1 一模一样，
+  所以最终只保留 **大 / 小** 两档。
+
+### 槽位 1：固定为 lynkPlay（不闪）
+
+槽位 1 不走 `SharedPreferences`，目标恒为 `com.shihab.diplay`，界面上显示
+**「lynkPlay（固定）」**，不能选应用、不能清除。
+
+- 大卡卡面 `res/layout/card_fixed.xml` 用横向 banner `card_lynkplay.png`
+  （来自 DiPlay 的 `common/src/main/res/drawable/ic_carplay_launcher.png`，896×512）；
+- 小卡卡面 `res/layout/card_fixed_small.xml` 用方形图标 `card_lynkplay_small.png`
+  （来自 DiPlay 的 `common/src/main/res/drawable/ic_carplay.png`，192×192）；
+- 这两个布局同时是 provider 的 `android:initialLayout`，**图标是 APK 里的静态资源**，
+  开机第一帧就是最终画面，不需要等 `onUpdate`，所以**不会闪**；
+- 点击动作（PendingIntent）仍然只能通过 RemoteViews 下发，开机后由 `BootReceiver`
+  补一次，属于毫秒级，肉眼无感。
+
+### 其他槽位：运行时图标 + 占位帧
+
+槽位 2..6 的图标是运行时从 `PackageManager` 取的（`getApplicationIcon`），等比缩到
+400px 以内，用 `RemoteViews.setImageViewBitmap` 交给桌面。这类卡片**不能完全避免开机闪烁**：
+
+- system_server 重启后桌面拿不到旧的 RemoteViews，会先画 `initialLayout`
+  （`card_widget_placeholder.xml`：深色圆角 + 「领克助手卡片」）再换成图标；
+- `BootReceiver`（`BOOT_COMPLETED`）和打开助手时都会 `refreshAll()`，把图标补回去；
+  `updatePeriodMillis=0` 不会周期刷新，这一发广播是刚需，否则可能一直停在占位帧；
+- 占位帧是有意做的：比默认全透明（壁纸直接透出来）观感好；
+- 配置好槽位、改填充方案时都会立刻重画，不用等下次开机。
+
+填充方式（裁切 / 拉伸 / 留边）只对非固定槽位生效，`固定` 的 lynkPlay 卡用自己写死的卡面。
 
 **为什么它能出现在「添加卡片」列表**：桌面（`com.android.launcher3`）的小组件过滤
 `BaseWidgetVm.isNeedWidget()` 有一条兜底分支：
@@ -201,6 +248,12 @@ RemoteViews 的 1MB binder 限制）。
 ## 已知限制
 
 - 写入 / 删除后**需要重启车机**才在桌面生效，普通应用没权限重启桌面；
+- 卡片尺寸写死在 `res/xml/card_widget_large.xml` / `card_widget_small.xml`，改尺寸要改
+  XML 重新装机；应用内不提供尺寸设置；
+- 该车机桌面把卡片高度锁死在 240px，`minHeight` 无效，没法做真正的高卡（4×2）；
+- 非固定槽位的图标不持久化，开机后会先显示占位帧再换成图标（见「桌面卡片」一节）；
+  槽位 1（固定 lynkPlay）用的是 APK 内静态图，不受影响；
+  部分车机可能限制 `BOOT_COMPLETED`，被拦住时需手动打开一次本应用触发重画；
 - 应用商店同步/刷新可能清理 `t_app_info` 记录，届时重新写入即可；
 - **安装不是静默的**：必须由系统安装器弹窗确认，且首次要在系统设置里允许本应用
   「安装未知应用」；静默安装需要系统签名；

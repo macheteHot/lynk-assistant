@@ -50,8 +50,8 @@ public class WidgetCardActivity extends Activity {
         left.addView(slotsBox);
         left.addView(Ui.gap(this, 12));
         left.addView(Ui.dim(this, "选一个槽位，再在右边选应用。\n"
-                + "桌面长按空白处 → 添加卡片 → 选「领克助手 · 卡片N」。\n"
-                + "卡片上的图标就是该应用的图标，点一下直接打开它。"));
+                + "桌面长按空白处 → 添加卡片 → 每张卡都有「（大）/（小）」两种固定尺寸。\n"
+                + "槽位 1 固定为 lynkPlay（图标打包在 APK 里，开机不闪）；其余槽位选中的应用，同槽位两种尺寸共用。"));
 
         // ---- 右栏：填充方案 + 应用列表 ----
         right.addView(Ui.label(this, "图标填充"));
@@ -60,7 +60,7 @@ public class WidgetCardActivity extends Activity {
         right.addView(fillBox);
         right.addView(Ui.gap(this, 6));
         right.addView(Ui.dim(this, "填满·裁切：铺满并保持比例（推荐）；拉伸铺满：会变形；完整·留边：不裁剪。\n"
-                + "改完立即生效于已摆放的卡片。"));
+                + "改完立即生效于已摆放的卡片；固定的 lynkPlay 卡不受影响。"));
 
         right.addView(Ui.gap(this, 16));
         appsTitle = Ui.label(this, "");
@@ -72,6 +72,10 @@ public class WidgetCardActivity extends Activity {
         Ui.addRow(right, Ui.ghost(this, "清除该卡片", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                if (CardStore.isFixed(selectedSlot)) {
+                    toast("槽位 " + selectedSlot + " 固定为 lynkPlay，不能清除");
+                    return;
+                }
                 CardStore.clear(WidgetCardActivity.this, selectedSlot);
                 BaseCardWidget.refreshAll(WidgetCardActivity.this);
                 render();
@@ -113,7 +117,9 @@ public class WidgetCardActivity extends Activity {
         for (int slot = 1; slot <= CardStore.SLOTS; slot++) {
             final int s = slot;
             String pkg = CardStore.target(this, slot);
-            String text = "卡片 " + slot + "：" + (pkg == null ? "未选择" : label(pkg));
+            String text = "卡片 " + slot + "："
+                    + (CardStore.isFixed(slot) ? label(pkg) + "（固定）"
+                    : pkg == null ? "未选择" : label(pkg));
             Button b = (slot == selectedSlot)
                     ? Ui.primary(this, text, new View.OnClickListener() {
                         @Override
@@ -162,6 +168,15 @@ public class WidgetCardActivity extends Activity {
     }
 
     private void renderApps() {
+        if (CardStore.isFixed(selectedSlot)) {
+            appsTitle.setText("卡片 " + selectedSlot + " · 固定为 " + label(CardStore.FIXED_PKG));
+            appsBox.removeAllViews();
+            Ui.addRow(appsBox, Ui.dim(this, "槽位 " + selectedSlot + " 固定为 lynkPlay（"
+                    + CardStore.FIXED_PKG + "），不能改。\n"
+                    + "它的大/小两张卡用打包在 APK 里的静态图标，开机不用等刷新，不会闪。\n"
+                    + "要换目标应用只能改 CardStore.FIXED_PKG 重新编译。"));
+            return;
+        }
         String sel = CardStore.target(this, selectedSlot);
         String slotName = "卡片 " + selectedSlot;
         appsTitle.setText(slotName + " · 选择应用" + (sel == null ? "" : "（已选 " + label(sel) + "）"));

@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 大卡（约 4×1）：500×110dp，固定尺寸，不可缩放。 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/card_widget_desc"
-    android:initialLayout="@layout/card_widget_crop"
+    android:initialLayout="@layout/card_widget_placeholder"
     android:minWidth="500dp"
     android:minHeight="110dp"
-    android:resizeMode="horizontal|vertical"
+    android:previewImage="@drawable/preview_large"
+    android:resizeMode="none"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen" />

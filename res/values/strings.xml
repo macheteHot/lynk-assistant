@@ -7,10 +7,22 @@
     <string name="app_manager_title">应用管理</string>
     <string name="widget_card_title">添加桌面组件</string>
     <string name="card_widget_desc">领克助手卡片 · 显示并打开选中的应用</string>
-    <string name="card1">领克助手 · 卡片1</string>
-    <string name="card2">领克助手 · 卡片2</string>
-    <string name="card3">领克助手 · 卡片3</string>
-    <string name="card4">领克助手 · 卡片4</string>
-    <string name="card5">领克助手 · 卡片5</string>
-    <string name="card6">领克助手 · 卡片6</string>
+    <string name="card_fixed_desc">领克助手卡片 · lynkPlay（固定）</string>
+    <string name="card_placeholder">领克助手卡片</string>
+
+    <!-- 大卡（4×1）：桌面「添加卡片」里显示为 卡片N（大） -->
+    <string name="card_large_1">卡片1（大）</string>
+    <string name="card_large_2">卡片2（大）</string>
+    <string name="card_large_3">卡片3（大）</string>
+    <string name="card_large_4">卡片4（大）</string>
+    <string name="card_large_5">卡片5（大）</string>
+    <string name="card_large_6">卡片6（大）</string>
+
+    <!-- 小卡（2×1）：桌面「添加卡片」里显示为 卡片N（小） -->
+    <string name="card_small_1">卡片1（小）</string>
+    <string name="card_small_2">卡片2（小）</string>
+    <string name="card_small_3">卡片3（小）</string>
+    <string name="card_small_4">卡片4（小）</string>
+    <string name="card_small_5">卡片5（小）</string>
+    <string name="card_small_6">卡片6（小）</string>
 </resources>
